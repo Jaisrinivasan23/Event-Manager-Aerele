@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Allocate Resources - Event Scheduler{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0"><i class="bi bi-link-45deg"></i> Allocate Resources to Event</h4>
+            </div>
+            <div class="card-body">
+                {% if not events or not resources %}
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        You need at least one event and one resource before allocating. 
+                        {% if not events %}
+                            <a href="{{ url_for('add_event') }}">Add an event</a>
+                        {% endif %}
+                        {% if not resources %}
+                            {% if not events %} or {% endif %}
+                            <a href="{{ url_for('add_resource') }}">Add a resource</a>
+                        {% endif %}
+                        , or <a href="{{ url_for('seed_data') }}">load sample data</a>.
+                    </div>
+                {% else %}
+                    <form method="POST" action="{{ url_for('allocate_resource') }}">
+                        <div class="mb-3">
+                            <label for="event_id" class="form-label">Select Event <span class="text-danger">*</span></label>
+                            <select class="form-select" id="event_id" name="event_id" required>
+                                <option value="">-- Choose an event --</option>
+                                {% for event in events %}
+                                <option value="{{ event.event_id }}">
+                                    {{ event.title }} 
+                                    ({{ event.start_time.strftime('%Y-%m-%d %H:%M') }} - {{ event.end_time.strftime('%H:%M') }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Select Resources <span class="text-danger">*</span></label>
+                            <div class="card">
+                                <div class="card-body">
+                                    {% for resource in resources %}
+                                    <div class="form-check">
+                                        <input class="form-check-input" 
+                                               type="checkbox" 
+                                               name="resource_ids" 
+                                               value="{{ resource.resource_id }}" 
+                                               id="resource_{{ resource.resource_id }}">
+                                        <label class="form-check-label" for="resource_{{ resource.resource_id }}">
+                                            <strong>{{ resource.resource_name }}</strong>
+                                            <span class="badge bg-secondary ms-2">{{ resource.resource_type }}</span>
+                                        </label>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="form-text">
+                                Select one or more resources to allocate to the event. 
+                                The system will check for conflicts automatically.
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 
+                            <strong>Conflict Detection:</strong> The system will automatically detect if any selected 
+                            resource is already allocated to another event during the same time period and prevent the allocation.
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('list_allocations') }}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Back
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-check-circle"></i> Allocate Resources
+                            </button>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
