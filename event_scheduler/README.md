@@ -125,6 +125,31 @@ python app.py
 
 The application will start on `http://127.0.0.1:5000/`
 
+### Database Migrations (Flask-Migrate)
+
+If you've modified models (e.g., added the `category` field on `Resource`), use Flask-Migrate to apply schema changes safely:
+
+```bash
+# Install new dependency
+pip install -r requirements.txt
+
+# Create migration scripts (autogenerate changes)
+flask db init         # only if you haven't initialized migrations yet
+flask db migrate -m "Add category to Resource"
+
+# Apply migrations to the database
+flask db upgrade
+```
+
+Notes:
+- I added Flask-Migrate to `requirements.txt` and a sample migration `migrations/versions/0001_add_category.py` that adds the `category` column. If you prefer a quick in-place fix instead, you can also run:
+
+```bash
+python scripts/add_category_column.py
+```
+
+This script performs a non-destructive `ALTER TABLE` and heuristically fills common categories (Venue, Equipment, Person) for existing resources.
+
 ### Step 4: Load Sample Data (Optional)
 
 1. Open your browser and navigate to `http://127.0.0.1:5000/`

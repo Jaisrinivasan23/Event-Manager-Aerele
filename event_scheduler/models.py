@@ -43,13 +43,14 @@ class Resource(db.Model):
     resource_id = db.Column(db.Integer, primary_key=True)
     resource_name = db.Column(db.String(200), nullable=False)
     resource_type = db.Column(db.String(100), nullable=False)
+    category = db.Column(db.String(100), nullable=True)  # e.g., Venue, Person, Equipment
     
     # Relationship to allocations
     allocations = db.relationship('EventResourceAllocation', backref='resource', 
                                  lazy=True, cascade='all, delete-orphan')
     
     def __repr__(self):
-        return f'<Resource {self.resource_name}>'
+        return f"<Resource {self.resource_name} ({self.category or 'Unknown'})>"
 
 
 class EventResourceAllocation(db.Model):

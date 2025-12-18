@@ -1,12 +1,20 @@
 /* Custom CSS for Event Scheduler Application */
 
 :root {
-    --primary-color: #0d6efd;
-    --secondary-color: #6c757d;
+    --primary-color: #6A00F4;   /* vibrant indigo */
+    --secondary-color: #00D4FF; /* bright cyan */
+    --accent-coral: #FF6B6B;    /* coral */
+    --warm-1: #FFD166;          /* lemon */
+    --warm-2: #FFE8A1;          /* pale lemon */
     --success-color: #198754;
     --danger-color: #dc3545;
     --warning-color: #ffc107;
-    --info-color: #0dcaf0;
+    --info-color: #00D4FF;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(106, 0, 244, 0.25);
 }
 
 body {
@@ -97,7 +105,7 @@ main {
 
 .form-control:focus, .form-select:focus {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    box-shadow: 0 0 0 0.2rem rgba(140, 169, 255, 0.25);
 }
 
 .form-label {

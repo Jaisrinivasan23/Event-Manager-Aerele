@@ -9,21 +9,20 @@ app.config.from_object(Config)
 # Initialize database
 db.init_app(app)
 
+# Try to initialize migrations if Flask-Migrate is installed; otherwise continue without it
+try:
+    from flask_migrate import Migrate
+    migrate = Migrate(app, db)
+except Exception:
+    migrate = None
+    app.logger = app.logger or None
+    # Use print if logger not yet configured
+    try:
+        app.logger.warning("Flask-Migrate is not installed; migrations disabled. Install it with 'pip install Flask-Migrate' to enable migrations.")
+    except Exception:
+        print("Flask-Migrate is not installed; migrations disabled. Install it with 'pip install Flask-Migrate' to enable migrations.")
 
 def check_resource_conflict(resource_id, start_time, end_time, exclude_event_id=None):
-    """
-    Check if a resource has conflicting allocations in the given time range.
-    
-    Args:
-        resource_id: ID of the resource to check
-        start_time: Start datetime of the event
-        end_time: End datetime of the event
-        exclude_event_id: Event ID to exclude from conflict check (for editing)
-    
-    Returns:
-        List of conflicting events
-    """
-    # Get all allocations for this resource
     allocations = EventResourceAllocation.query.filter_by(resource_id=resource_id).all()
     
     conflicts = []
@@ -171,9 +170,19 @@ def delete_event(event_id):
 
 @app.route('/resources')
 def list_resources():
-    """List all resources"""
-    resources = Resource.query.order_by(Resource.resource_name).all()
-    return render_template('resources/list.html', resources=resources)
+    """List all resources (support optional category filtering)"""
+    selected_category = request.args.get('category')
+
+    # Distinct list of categories to populate filter UI
+    raw_categories = db.session.query(Resource.category).distinct().order_by(Resource.category).all()
+    categories = [c[0] for c in raw_categories if c[0]]
+
+    if selected_category:
+        resources = Resource.query.filter_by(category=selected_category).order_by(Resource.resource_name).all()
+    else:
+        resources = Resource.query.order_by(Resource.resource_name).all()
+
+    return render_template('resources/list.html', resources=resources, categories=categories, selected_category=selected_category)
 
 
 @app.route('/resources/add', methods=['GET', 'POST'])
@@ -182,6 +191,7 @@ def add_resource():
     if request.method == 'POST':
         resource_name = request.form.get('resource_name')
         resource_type = request.form.get('resource_type')
+        category = request.form.get('category')
         
         if not resource_name or not resource_type:
             flash('Resource name and type are required!', 'danger')
@@ -189,7 +199,8 @@ def add_resource():
         
         new_resource = Resource(
             resource_name=resource_name,
-            resource_type=resource_type
+            resource_type=resource_type,
+            category=category
         )
         
         db.session.add(new_resource)
@@ -200,7 +211,6 @@ def add_resource():
     
     return render_template('resources/add.html')
 
-
 @app.route('/resources/edit/<int:resource_id>', methods=['GET', 'POST'])
 def edit_resource(resource_id):
     """Edit an existing resource"""
@@ -209,6 +219,7 @@ def edit_resource(resource_id):
     if request.method == 'POST':
         resource_name = request.form.get('resource_name')
         resource_type = request.form.get('resource_type')
+        category = request.form.get('category')
         
         if not resource_name or not resource_type:
             flash('Resource name and type are required!', 'danger')
@@ -216,6 +227,7 @@ def edit_resource(resource_id):
         
         resource.resource_name = resource_name
         resource.resource_type = resource_type
+        resource.category = category
         
         db.session.commit()
         
@@ -223,7 +235,6 @@ def edit_resource(resource_id):
         return redirect(url_for('list_resources'))
     
     return render_template('resources/edit.html', resource=resource)
-
 
 @app.route('/resources/delete/<int:resource_id>', methods=['POST'])
 def delete_resource(resource_id):
@@ -397,11 +408,11 @@ def seed_data():
     
     # Add sample resources
     resources = [
-        Resource(resource_name='Conference Room A', resource_type='Room'),
-        Resource(resource_name='Conference Room B', resource_type='Room'),
-        Resource(resource_name='Projector 1', resource_type='Equipment'),
-        Resource(resource_name='Dr. Smith', resource_type='Instructor'),
-        Resource(resource_name='Lab Computer 1', resource_type='Equipment'),
+        Resource(resource_name='Conference Room A', resource_type='Room', category='Venue'),
+        Resource(resource_name='Conference Room B', resource_type='Room', category='Venue'),
+        Resource(resource_name='Projector 1', resource_type='Equipment', category='Equipment'),
+        Resource(resource_name='Dr. Smith', resource_type='Instructor', category='Person'),
+        Resource(resource_name='Lab Computer 1', resource_type='Equipment', category='Equipment'),
     ]
     
     for resource in resources:
@@ -461,13 +472,6 @@ def seed_data():
     
     flash('Sample data has been seeded successfully!', 'success')
     return redirect(url_for('index'))
-
-
-# ==================== INITIALIZE DATABASE ====================
-
-with app.app_context():
-    db.create_all()
-
 
 if __name__ == '__main__':
     app.run(debug=True)
